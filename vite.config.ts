@@ -13,7 +13,10 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
-    allowedHosts: ["dashboard.rdsconnetc.site"],
+    // « rdsconnetc » était une inversion de lettres : le serveur refusait donc
+    // le seul hôte pour lequel cette liste existait. Vite compare la valeur
+    // brute de l'en-tête `Host`, sans tolérance sur l'orthographe.
+    allowedHosts: ["dashboard.rdsconnect.site"],
   },
   preview: {
     host: "0.0.0.0",
