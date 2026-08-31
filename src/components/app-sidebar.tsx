@@ -1,18 +1,16 @@
 import * as React from "react";
-import { Monitor, LogOut, Users, List } from "lucide-react";
+import { Monitor, LogOut, Users, List, LayoutDashboard } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   SidebarRail,
   SidebarFooter,
 } from "@/components/ui/sidebar";
@@ -26,16 +24,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Logo from "./brand/Logo";
 
 const data = {
   navMain: [
     {
-      title: "Utilisateurs",
-      icon: Users,
-      items: [
-        { title: "Voir les utilisateurs", url: "/dashboard/users" },
-        { title: "Approbation des comptes", url: "/dashboard/verify" },
-      ],
+      title: "Pilotage",
+      icon: LayoutDashboard,
+      items: [{ title: "Vue d'ensemble", url: "/dashboard" }],
     },
     {
       title: "Télévisions",
@@ -48,6 +44,14 @@ const data = {
       items: [
         { title: "Gestion des playlists", url: "/dashboard/playlists/manage" },
         { title: "Ajouter une playlist", url: "/dashboard/playlists/create" },
+      ],
+    },
+    {
+      title: "Utilisateurs",
+      icon: Users,
+      items: [
+        { title: "Voir les utilisateurs", url: "/dashboard/users" },
+        { title: "Approbation des comptes", url: "/dashboard/verify" },
       ],
     },
   ],
@@ -63,49 +67,41 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link to="/dashboard">
-                <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+              <Link to="/dashboard" style={{ height: 100 }}>
+                {/* <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Monitor className="size-4" />
-                </div>
-                <div className="flex flex-col gap-0.5 leading-none">
-                  <span className="font-semibold">RDS Connect</span>
-                  <span className="text-xs text-muted-foreground">
-                    Administration
-                  </span>
-                </div>
+                </div> */}
+                {/* <span className="font-semibold">RDS Connect</span> */}
+                <Logo size="lg" />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
 
+      {/* Les intitulés de section sont des LIBELLÉS, plus des boutons.
+          Auparavant « Utilisateurs », « Télévisions » et « Playlists » étaient
+          rendus par `SidebarMenuButton` : ils prenaient l'apparence et le
+          curseur d'un élément cliquable alors qu'ils ne menaient nulle part et
+          ne repliaient rien. */}
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu>
-            {data.navMain.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton className="font-medium">
-                  <item.icon className="h-4 w-4" />
-                  {item.title}
-                </SidebarMenuButton>
-                {item.items?.length ? (
-                  <SidebarMenuSub>
-                    {item.items.map((subItem) => (
-                      <SidebarMenuSubItem key={subItem.title}>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={pathname === subItem.url}
-                        >
-                          <Link to={subItem.url}>{subItem.title}</Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                ) : null}
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
+        {data.navMain.map((section) => (
+          <SidebarGroup key={section.title}>
+            <SidebarGroupLabel className="gap-2">
+              <section.icon className="h-4 w-4" />
+              {section.title}
+            </SidebarGroupLabel>
+            <SidebarMenu>
+              {section.items.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild isActive={pathname === item.url}>
+                    <Link to={item.url}>{item.title}</Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
       <SidebarFooter>
@@ -170,7 +166,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-red-600">
+                {/* `text-destructive` et non un `text-red-600` en dur : le
+                    système impose de ne jamais écrire de couleur hors tokens,
+                    sous peine de voir cet élément ignorer le thème sombre. */}
+                <DropdownMenuItem onClick={logout} className="text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
                   Se déconnecter
                 </DropdownMenuItem>

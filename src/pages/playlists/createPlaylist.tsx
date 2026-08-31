@@ -250,9 +250,24 @@ export default function CreatePlaylist() {
     setIsFetchingTVs(true);
     try {
       const response = await api.get("/televisions/dashboard");
-      setTelevisions(response.data);
-    } catch {
-      toast.error("Erreur lors de la récupération des téléviseurs");
+      setTelevisions(response.data ?? []);
+    } catch (error: any) {
+      // `GET /televisions/dashboard` est passé sous RolesGuard('ADMIN')
+      // (televisions.controller.ts:45) : un compte USER prend un 403 et se
+      // retrouvait avec une liste d'écrans vide, donc dans l'impossibilité de
+      // créer une playlist (`handleSubmit` exige au moins un écran).
+      // `GET /televisions/me` renvoie ses propres écrans, ce qui suffit — et
+      // correspond mieux à ce parcours.
+      try {
+        const fallback = await api.get("/televisions/me");
+        setTelevisions(fallback.data ?? []);
+        if (error?.response?.status === 403) {
+          toast.warning("Seuls vos écrans sont proposés");
+        }
+      } catch {
+        setTelevisions([]);
+        toast.error("Erreur lors de la récupération des téléviseurs");
+      }
     } finally {
       setIsFetchingTVs(false);
     }
@@ -324,11 +339,16 @@ export default function CreatePlaylist() {
         startTime: !formik.values.isActive ? scheduleConfig.startTime : undefined,
         endTime: !formik.values.isActive ? scheduleConfig.endTime : undefined,
         daysOfWeek: !formik.values.isActive ? scheduleConfig.daysOfWeek : [],
+        // ⚠️ `duration` part en SECONDES : le serveur écrit
+        // `Math.round(item.duration * 1000)` dans `Media.duration` et dans
+        // `PlaylistItem.duration` (playlists.service.ts:490 et :551), qui sont
+        // en millisecondes. La valeur de repli était 30000, soit 30 000 000 ms
+        // — plus de 8 heures d'affichage par image.
         items: selectedMedia.map((m) => ({
           type: m.type,
           name: m.name,
           size: m.size,
-          duration: m.duration || 30000,
+          duration: m.duration || 30,
           uri: m.uri,
         })),
       });

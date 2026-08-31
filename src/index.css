@@ -3,94 +3,148 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Charte RDS Connect — alignée sur l'application mobile (dossier `app/`)
+   ───────────────────────────────────────────────────────────────────────────
+   Les valeurs ci-dessous sont relevées telles quelles dans les objets `C` des
+   écrans mobiles. Toute l'apparence passe par cette couche : les composants
+   shadcn ne lisent que des variables, donc les redéfinir ici rehabille
+   l'application entière sans toucher aux pages.
+
+   Deux écarts existaient entre écrans mobiles ; j'ai retenu la valeur
+   majoritaire et le signale ici pour que le choix soit traçable :
+   • fond profond — `#0A0E27` (accueil, liste des playlists) retenu contre
+     `#07091A` (détail d'une playlist) ;
+   • avertissement — `#FFB74D` (accueil) retenu contre `#FFB300` (détail).
+
+   Les couleurs sont posées sur `:root`, PAS dans un bloc `.dark` : le tableau
+   de bord ne monte aucun `ThemeProvider` et rien n'ajoute jamais la classe
+   `.dark` au document. Un thème sombre écrit là serait du code mort, ce qui
+   était le cas de l'ancien.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
 :root {
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.606 0.25 292.717);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.606 0.25 292.717);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-primary: oklch(20.291% 0.10796 288.904);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.606 0.25 292.717);
-}
+  /* ── Fonds ─────────────────────────────────────────────────────────────
+     L'app peint un dégradé à trois arrêts sur toute la page ; il est reporté
+     sur `body` plus bas. `--background` garde l'arrêt le plus sombre, pour les
+     surfaces qui ont besoin d'un aplat opaque. */
+  --rds-bg-deep: #0a0e27;
+  --rds-bg-mid: #0f1642;
+  --rds-bg-far: #0d1b4b;
+  /* Surface opaque des éléments qui ne peuvent pas être translucides
+     (menus déroulants, infobulles) : ils flottent au-dessus du contenu. */
+  --rds-bg-elevated: #111827;
 
-.dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.541 0.281 293.009);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.541 0.281 293.009);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.541 0.281 293.009);
-  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.541 0.281 293.009);
-}
+  /* ── Teintes fonctionnelles ────────────────────────────────────────────
+     Chaque teinte vient avec son fond estompé et sa bordure, exactement comme
+     dans l'app : un aplat à ~12 % et une bordure à ~28 %. */
+  --rds-accent: #4f8ef7;
+  --rds-accent-dim: rgba(79, 142, 247, 0.12);
+  --rds-accent-border: rgba(79, 142, 247, 0.28);
 
+  --rds-cyan: #00e5ff;
+  --rds-cyan-dim: rgba(0, 229, 255, 0.1);
+  --rds-cyan-border: rgba(0, 229, 255, 0.25);
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+  --rds-success: #00e676;
+  --rds-success-dim: rgba(0, 230, 118, 0.12);
+  --rds-success-border: rgba(0, 230, 118, 0.28);
+
+  --rds-warning: #ffb74d;
+  --rds-warning-dim: rgba(255, 183, 77, 0.12);
+  --rds-warning-border: rgba(255, 183, 77, 0.28);
+
+  --rds-danger: #ff5252;
+  --rds-danger-dim: rgba(255, 82, 82, 0.12);
+  --rds-danger-border: rgba(255, 82, 82, 0.28);
+
+  --rds-purple: #7c4dff;
+  --rds-purple-dim: rgba(124, 77, 255, 0.12);
+  --rds-purple-border: rgba(124, 77, 255, 0.28);
+
+  /* ── Voiles blancs ─────────────────────────────────────────────────────
+     La hiérarchie du texte et des surfaces repose entièrement sur des blancs
+     transparents posés sur le fond sombre. Les noms viennent de l'app, y
+     compris ses approximations : `white10` vaut bien 0.08, `white05` vaut 0.04. */
+  --rds-white-80: rgba(255, 255, 255, 0.8);
+  --rds-white-60: rgba(255, 255, 255, 0.6);
+  --rds-white-40: rgba(255, 255, 255, 0.4);
+  --rds-white-20: rgba(255, 255, 255, 0.2);
+  --rds-white-10: rgba(255, 255, 255, 0.08);
+  --rds-white-05: rgba(255, 255, 255, 0.04);
+  --rds-border: rgba(255, 255, 255, 0.09);
+
+  /* Dégradé des cartes, écrit en dur dans l'app sur chaque LinearGradient. */
+  --rds-card-top: rgba(255, 255, 255, 0.07);
+  --rds-card-bottom: rgba(255, 255, 255, 0.03);
+
+  /* ── Correspondance shadcn ─────────────────────────────────────────────
+     Les composants ne connaissent que ces noms-là. */
+  --background: var(--rds-bg-deep);
+  --foreground: #ffffff;
+
+  /* Cartes TRANSLUCIDES, comme dans l'app : c'est le fond dégradé de la page
+     qui transparaît et donne la profondeur, pas un gris plus clair. */
+  --card: var(--rds-card-top);
+  --card-foreground: #ffffff;
+
+  /* Les surfaces flottantes, elles, doivent être opaques : sur un menu
+     translucide, le texte du contenu situé dessous reste lisible au travers. */
+  --popover: var(--rds-bg-elevated);
+  --popover-foreground: #ffffff;
+
+  --primary: var(--rds-accent);
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--rds-white-10);
+  --secondary-foreground: var(--rds-white-80);
+
+  --muted: var(--rds-white-05);
+  --muted-foreground: var(--rds-white-40);
+
+  --accent: var(--rds-white-10);
+  --accent-foreground: #ffffff;
+
+  --destructive: var(--rds-danger);
+  --destructive-foreground: #ffffff;
+
+  --border: var(--rds-border);
+  --input: var(--rds-border);
+  /* Le cyan est la couleur d'attention de l'app (indicateurs de chargement,
+     chevrons actifs) : c'est lui qui porte le focus clavier. */
+  --ring: var(--rds-cyan);
+
+  --chart-1: var(--rds-accent);
+  --chart-2: var(--rds-cyan);
+  --chart-3: var(--rds-success);
+  --chart-4: var(--rds-warning);
+  --chart-5: var(--rds-purple);
+
+  /* La barre latérale reprend l'arrêt médian du dégradé : elle se détache du
+     contenu sans introduire une couleur absente de l'app. */
+  --sidebar: var(--rds-bg-mid);
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: var(--rds-accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--rds-white-10);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: var(--rds-border);
+  --sidebar-ring: var(--rds-cyan);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* ── Rayons ────────────────────────────────────────────────────────────
+     Relevés dans l'app : 8 pour les petits boutons icône, 12 pour les boutons
+     et les champs, 14-16 pour les cartes, 18-20 pour les grandes cartes et le
+     bouton flottant, 24 pour les feuilles modales. Posés explicitement plutôt
+     que dérivés d'un rayon unique : l'échelle n'est pas arithmétique. */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -106,6 +160,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -122,47 +177,231 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-}
 
-.dark {
-  --background: oklch(0.13 0.028 261.692);
-  --foreground: oklch(0.985 0.002 247.839);
-  --card: oklch(0.21 0.034 264.665);
-  --card-foreground: oklch(0.985 0.002 247.839);
-  --popover: oklch(0.21 0.034 264.665);
-  --popover-foreground: oklch(0.985 0.002 247.839);
-  --primary: oklch(0.928 0.006 264.531);
-  --primary-foreground: oklch(0.21 0.034 264.665);
-  --secondary: oklch(0.278 0.033 256.848);
-  --secondary-foreground: oklch(0.985 0.002 247.839);
-  --muted: oklch(0.278 0.033 256.848);
-  --muted-foreground: oklch(0.707 0.022 261.325);
-  --accent: oklch(0.278 0.033 256.848);
-  --accent-foreground: oklch(0.985 0.002 247.839);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.034 264.665);
-  --sidebar-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-accent: oklch(0.278 0.033 256.848);
-  --sidebar-accent-foreground: oklch(0.985 0.002 247.839);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  /* Palette de l'app, exposée en utilitaires : `bg-accent-rds`, `text-cyan`,
+     `border-success`… Le suffixe `-rds` sur l'accent évite la collision avec
+     l'`accent` de shadcn, qui désigne une surface et non une couleur. */
+  --color-accent-rds: var(--rds-accent);
+  --color-cyan: var(--rds-cyan);
+  --color-success: var(--rds-success);
+  --color-warning: var(--rds-warning);
+  --color-danger: var(--rds-danger);
+  --color-purple: var(--rds-purple);
+
+  /* Voiles blancs, pour les textes secondaires et les surfaces internes. */
+  --color-white-80: var(--rds-white-80);
+  --color-white-60: var(--rds-white-60);
+  --color-white-40: var(--rds-white-40);
+  --color-white-10: var(--rds-white-10);
+  --color-white-05: var(--rds-white-05);
+
+  /* ── Alias de compatibilité ────────────────────────────────────────────
+     Les pages déjà écrites emploient `bg-brand-*`, `bg-surface-*`, `text-ink`.
+     Ces noms sont conservés et REDIRIGÉS vers la palette de l'app : les
+     supprimer aurait transformé chaque classe en no-op, donc en fond
+     transparent, sans la moindre erreur de compilation pour le signaler. */
+  --color-brand-pink: var(--rds-danger);
+  --color-brand-teal: var(--rds-cyan);
+  --color-brand-lavender: var(--rds-purple);
+  --color-brand-peach: var(--rds-warning);
+  --color-brand-ochre: var(--rds-warning);
+  --color-brand-mint: var(--rds-success);
+  --color-brand-coral: var(--rds-danger);
+
+  --color-canvas: var(--rds-bg-deep);
+  --color-surface-soft: var(--rds-white-05);
+  --color-surface-card: var(--rds-white-10);
+  --color-surface-strong: var(--rds-white-20);
+
+  --color-ink: #ffffff;
+  --color-body: var(--rds-white-80);
+  --color-body-strong: #ffffff;
+  --color-muted-soft: var(--rds-white-40);
+
+  /* Inter reste la substitution web des polices système utilisées par l'app
+     (San Francisco sur iOS, Roboto sur Android) : mêmes proportions, même
+     rendu à petite taille. */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  /* Dégradé de page repris de l'app (LinearGradient à trois arrêts).
+     `fixed` : il ne défile pas avec le contenu, comme sur mobile où il habille
+     l'écran et non le document. `min-height` évite qu'il se répète sur une page
+     courte. */
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground font-sans antialiased;
+    min-height: 100vh;
+    background-color: var(--rds-bg-deep);
+    background-image: linear-gradient(
+      180deg,
+      var(--rds-bg-deep) 0%,
+      var(--rds-bg-mid) 55%,
+      var(--rds-bg-far) 100%
+    );
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+}
+
+@layer components {
+  /* ── Échelle typographique ─────────────────────────────────────────────
+     Reprise des tailles de l'app : 22 pour un titre d'écran, 20 pour un titre
+     de section, 16-15 pour un titre de carte, 13-11 pour les textes
+     secondaires. Les classes `clay-*` sont conservées sous leur nom d'origine,
+     déjà employé dans plusieurs pages ; seules leurs valeurs changent. */
+  .clay-display-xl,
+  .rds-display-xl {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.6px;
+  }
+  .clay-display-lg,
+  .rds-display-lg {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+  }
+  .clay-display-md,
+  .rds-display-md {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+  }
+  .clay-display-sm,
+  .rds-display-sm {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: -0.3px;
+  }
+
+  @media (min-width: 768px) {
+    .clay-display-xl,
+    .rds-display-xl {
+      font-size: 34px;
+    }
+    .clay-display-lg,
+    .rds-display-lg {
+      font-size: 28px;
+    }
+  }
+
+  .clay-title-lg,
+  .rds-title-lg {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .clay-title-md,
+  .rds-title-md {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .clay-title-sm,
+  .rds-title-sm {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .clay-body-md,
+  .rds-body-md {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .clay-body-sm,
+  .rds-body-sm {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  .clay-caption,
+  .rds-caption {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .clay-caption-upper,
+  .rds-caption-upper {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  /* ── Surfaces ──────────────────────────────────────────────────────────
+     Le dégradé translucide que l'app applique à ses cartes, à poser sur les
+     conteneurs qui doivent avoir ce relief. `bg-card` seul donne un aplat ;
+     cette classe reproduit le dégradé haut → bas. */
+  .rds-surface {
+    background-image: linear-gradient(
+      180deg,
+      var(--rds-card-top) 0%,
+      var(--rds-card-bottom) 100%
+    );
+  }
+
+  /* ── Bouton principal en dégradé ───────────────────────────────────────
+     Le seul bouton plein de l'app : dégradé cyan → bleu, texte blanc, sans
+     bordure. Réservé à l'action principale d'un écran, comme sur mobile où il
+     n'apparaît qu'une fois par page. */
+  .rds-btn-gradient {
+    background-image: linear-gradient(
+      180deg,
+      var(--rds-cyan) 0%,
+      var(--rds-accent) 100%
+    );
+    color: #ffffff;
+    border: none;
+  }
+  .rds-btn-gradient:hover {
+    filter: brightness(1.08);
+  }
+
+  /* ── Boutons teintés ───────────────────────────────────────────────────
+     Le motif dominant de l'app : aplat de la teinte à ~12 %, bordure à ~28 %,
+     texte et icône de la teinte pleine. Utilisé pour « Ajouter », les commandes
+     d'alimentation et toutes les actions secondaires colorées. */
+  .rds-btn-tinted {
+    border-width: 1px;
+    border-style: solid;
+  }
+  .rds-btn-success {
+    background-color: var(--rds-success-dim);
+    border-color: var(--rds-success-border);
+    color: var(--rds-success);
+  }
+  .rds-btn-danger {
+    background-color: var(--rds-danger-dim);
+    border-color: var(--rds-danger-border);
+    color: var(--rds-danger);
+  }
+  .rds-btn-accent {
+    background-color: var(--rds-accent-dim);
+    border-color: var(--rds-accent-border);
+    color: var(--rds-accent);
+  }
+  .rds-btn-cyan {
+    background-color: var(--rds-cyan-dim);
+    border-color: var(--rds-cyan-border);
+    color: var(--rds-cyan);
   }
 }

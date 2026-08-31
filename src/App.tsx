@@ -14,10 +14,12 @@ import { Register } from "./pages/auth/register";
 import { AdminDashboard } from "./pages/home";
 import { PlaylistDashboard } from "./pages/playlists/myPlaylists";
 import CreatePlaylist from "./pages/playlists/createPlaylist";
+import PlaylistDetail from "./pages/playlists/playlistDetail";
 import UsersManagementTable from "./pages/users/home";
 import ApprovalPage from "./pages/users/approbation";
 import { Toaster } from "sonner";
 import TelevisionManagement from "./pages/tv/televisionScreen";
+import TelevisionDetail from "./pages/tv/televisionDetail";
 
 function AppRoutes() {
   const { isAuthenticated } = useAuth();
@@ -75,14 +77,20 @@ function AppRoutes() {
 
           <Route path="dashboard/tv">
             <Route index element={<TelevisionManagement />} />
+            {/* Le composant lit `useParams<{ tvId }>()` : le nom du segment doit
+                rester `:tvId`, sinon la page s'affiche « Écran introuvable ». */}
+            <Route path=":tvId" element={<TelevisionDetail />} />
           </Route>
 
           <Route path="dashboard/playlists">
-            {/* <Route index element={<PlaylistDashboard />} /> */}
-            {/* <Route path=":playlistId" element={<PlaylistDetails />} />{" "} */}
-            {/* Optionnel */}
+            <Route index element={<Navigate to="manage" replace />} />
             <Route path="create" element={<CreatePlaylist />} />
             <Route path="manage" element={<PlaylistDashboard />} />
+            {/* Déclarée après `create` et `manage` par lisibilité : react-router
+                classe de toute façon les segments statiques avant les segments
+                dynamiques. Le nom `:playlistId` est imposé par
+                `useParams<{ playlistId }>()` dans playlistDetail.tsx. */}
+            <Route path=":playlistId" element={<PlaylistDetail />} />
           </Route>
           {/* Ajoutez d'autres routes protégées ici */}
         </Route>

@@ -1,9 +1,31 @@
 import axios from "axios";
 
-// export const baseURL = import.meta.env.VITE_BASE_API_URL;
-export const baseURL = "http://localhost:8083";
+/**
+ * URL de l'API.
+ *
+ * Vite ne remplace `import.meta.env.VITE_*` qu'à la COMPILATION, et n'expose au
+ * client que les variables portant ce préfixe. Une valeur écrite en dur ici
+ * part donc telle quelle dans le bundle : le tableau de bord déployé appelait
+ * `http://localhost:8083`, c'est-à-dire la machine du visiteur.
+ *
+ * Le repli sur localhost couvre le développement sans `.env`, ce qui évite de
+ * recommenter la ligne — c'est précisément ce qui a figé la valeur ici.
+ *
+ * La barre finale est retirée : `.env` porte `https://api.rdsconnect.site/`,
+ * alors qu'axios préfixe déjà les chemins par `/` et que les URL de médias sont
+ * concaténées à la main (`baseURL + item.s3Url`). Sans ce nettoyage, les
+ * requêtes partaient sur `https://api.rdsconnect.site//playlists/me`.
+ */
+const rawBaseURL =
+  import.meta.env.VITE_BASE_API_URL ?? "http://localhost:8083";
 
-console.log("🚀 ~ baseURL:", baseURL);
+export const baseURL = String(rawBaseURL).replace(/\/+$/, "");
+
+// Trace de développement uniquement : `import.meta.env.DEV` est remplacé par
+// `false` au build, et le bloc disparaît du bundle de production.
+if (import.meta.env.DEV) {
+  console.log("🚀 ~ baseURL:", baseURL);
+}
 
 const api = axios.create({
   baseURL,

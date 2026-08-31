@@ -1,10 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React + TS</title>
+
+    <!--
+      Inter est la substitution web des polices système employées par
+      l'application mobile — San Francisco sur iOS, Roboto sur Android : mêmes
+      proportions, même rendu aux petites tailles.
+
+      Chargée ici plutôt que par un `@import` CSS : un import dans la feuille de
+      styles bloque le rendu jusqu'à la résolution de la requête, alors que
+      `preconnect` + `display=swap` laissent la page s'afficher immédiatement.
+    -->
+    <meta name="theme-color" content="#0A0E27" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <title>RDS Connect — Régie</title>
   </head>
   <body>
     <div id="root"></div>

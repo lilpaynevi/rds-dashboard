@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -18,13 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,9 +88,11 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
+  Image as ImageIcon,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
-import api from "@/scripts/fetch.api";
+import api, { baseURL } from "@/scripts/fetch.api";
 
 // Types basés sur le schéma Prisma
 interface User {
@@ -159,6 +155,26 @@ interface Playlist {
   };
 }
 
+/**
+ * Libellés des statuts d'écran, alignés sur l'enum Prisma `TelevisionStatus`.
+ * `online` marque les états où l'écran est joignable — PLAYING et PAUSED
+ * signifient bien « connecté », au même titre qu'ONLINE.
+ */
+const TV_STATUS_LABELS: Record<string, { label: string; online: boolean }> = {
+  ONLINE: { label: "En ligne", online: true },
+  PLAYING: { label: "En lecture", online: true },
+  PAUSED: { label: "En pause", online: true },
+  OFFLINE: { label: "Hors ligne", online: false },
+  ERROR: { label: "Erreur", online: false },
+};
+
+/** Libellés du mode de répétition (enum Prisma `RepeatMode`). */
+const REPEAT_LABELS: Record<string, string> = {
+  LOOP: "Boucle",
+  REPEAT_ONE: "Une fois",
+  NONE: "Sans répétition",
+};
+
 interface UserFormData {
   firstName: string;
   lastName: string;
@@ -186,7 +202,7 @@ export default function UsersManagementTable() {
   // Dialogs & Sheets
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [isViewSheetOpen, setIsViewSheetOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
 
@@ -263,6 +279,48 @@ export default function UsersManagementTable() {
       isActive: true,
     });
   };
+
+  // ── Ouverture directe d'un compte depuis une autre page ────────────────────
+  //
+  // `/dashboard/users?user=<id>` sélectionne le compte et déplie son panneau
+  // de détail. C'est ce qui permet à la page Playlists de renvoyer vers la
+  // fiche d'un propriétaire sans dupliquer cet écran, qui porte déjà les
+  // écrans, les playlists et les compteurs du compte.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusUserId = searchParams.get("user");
+  const openedFromLink = useRef(false);
+
+  useEffect(() => {
+    if (!focusUserId || users.length === 0) return;
+
+    const target = users.find((u) => u.id === focusUserId);
+    if (!target) {
+      toast.error("Compte introuvable ou hors de votre périmètre");
+      return;
+    }
+
+    openedFromLink.current = true;
+    // `openProfile` et non `setSelectedUser` : la liste vient de `GET /users`,
+    // qui ne porte pas les écrans ni les playlists du compte. Ouvrir avec cet
+    // objet-là affichait une fiche amputée — 0 écran, 0 playlist — alors que
+    // `GET /users/:id` renvoie les relations complètes.
+    void openProfile(target);
+  }, [focusUserId, users]);
+
+  // Le paramètre ne doit pas survivre à la fermeture du panneau : sans ça,
+  // actualiser la page ou y revenir le rouvrirait indéfiniment.
+  //
+  // `openedFromLink` évite la course au montage — sans ce garde-fou, cet effet
+  // effacerait le paramètre avant que le précédent n'ait eu le temps de
+  // l'exploiter, puisque le panneau est fermé au premier rendu.
+  useEffect(() => {
+    if (isProfileOpen || !openedFromLink.current) return;
+
+    openedFromLink.current = false;
+    const next = new URLSearchParams(searchParams);
+    next.delete("user");
+    setSearchParams(next, { replace: true });
+  }, [isProfileOpen]);
 
   // Chargement des utilisateurs
   const fetchUsers = async () => {
@@ -508,7 +566,7 @@ export default function UsersManagementTable() {
     setIsEditDialogOpen(true);
   };
 
-  const openViewSheet = async (user: User) => {
+  const openProfile = async (user: User) => {
     try {
       // Récupérer les détails complets de l'utilisateur avec les relations
       const response = await api.get(`/users/${user.id}`);
@@ -517,7 +575,7 @@ export default function UsersManagementTable() {
 
       const userData = response.data
       setSelectedUser(userData);
-      setIsViewSheetOpen(true);
+      setIsProfileOpen(true);
     } catch (error) {
       toast.error("Erreur lors du chargement des détails");
     }
@@ -771,16 +829,36 @@ export default function UsersManagementTable() {
             </TableHeader>
             <TableBody>
               {filteredUsers.map((user, index) => (
-                <TableRow key={user.id}>
+                /* Ligne entière cliquable : ouvrir la fiche demandait jusqu'ici
+                   de viser le menu « … » puis « Voir les détails ». Le clavier
+                   est traité aussi — `e.target === e.currentTarget` évite qu'un
+                   Entrée destiné à une commande de la ligne, comme le menu
+                   d'actions, n'ouvre en plus la fiche. */
+                <TableRow
+                  key={user.id}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Voir la fiche de ${getFullName(user)}`}
+                  className="cursor-pointer"
+                  onClick={() => void openProfile(user)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && e.target === e.currentTarget) {
+                      void openProfile(user);
+                    }
+                  }}
+                >
                   <TableCell>{index + 1}</TableCell>
 
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10">
+                        {/* Même correction que dans la fiche : sans le préfixe
+                            de l'API, le chemin visait l'origine du tableau de
+                            bord et l'avatar ne se chargeait jamais. */}
                         <AvatarImage
                           src={
                             user.avatar
-                              ? `/uploads/media/${user.avatar}`
+                              ? `${baseURL}/uploads/media/${user.avatar}`
                               : undefined
                           }
                         />
@@ -809,9 +887,15 @@ export default function UsersManagementTable() {
                       <div className="flex items-center gap-1">
                         {user.email}
                         {user.isVerify ? (
-                          <CheckCircle className="h-4 w-4 text-green-500" />
+                          <CheckCircle
+                            className="h-4 w-4 text-success"
+                            aria-label="Adresse vérifiée"
+                          />
                         ) : (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                          <AlertCircle
+                            className="h-4 w-4 text-warning"
+                            aria-label="Adresse non vérifiée"
+                          />
                         )}
                       </div>
                       {user.phone && (
@@ -838,15 +922,23 @@ export default function UsersManagementTable() {
 
                   <TableCell>{getStatusBadge(user)}</TableCell>
 
+                  {/* Les deux colonnes affichaient la MÊME donnée : celle des
+                      playlists reprenait `televisions?.length`, si bien qu'un
+                      compte à 3 écrans et 0 playlist en annonçait 3 des deux
+                      côtés. `_count` prioritaire, car calculé en base et juste
+                      même quand la relation n'est pas incluse dans la réponse —
+                      auquel cas `?.length` affichait 0. */}
                   <TableCell className="text-center">
                     <Badge variant="outline">
-                      {user.televisions?.length || 0}
+                      {user._count?.televisions ??
+                        user.televisions?.length ??
+                        0}
                     </Badge>
                   </TableCell>
 
                   <TableCell className="text-center">
                     <Badge variant="outline">
-                      {user.televisions?.length || 0}
+                      {user._count?.playlists ?? user.playlists?.length ?? 0}
                     </Badge>
                   </TableCell>
 
@@ -863,7 +955,10 @@ export default function UsersManagementTable() {
                     </div>
                   </TableCell>
 
-                  <TableCell>
+                  {/* Le menu d'actions ne doit pas déclencher la navigation de
+                      la ligne : sans cet arrêt, chaque ouverture du menu — et
+                      chaque clic sur « Supprimer » — ouvrait aussi la fiche. */}
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
@@ -873,7 +968,7 @@ export default function UsersManagementTable() {
                       <DropdownMenuContent align="end" className="w-48">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => openViewSheet(user)}>
+                        <DropdownMenuItem onClick={() => openProfile(user)}>
                           <Eye className="h-4 w-4 mr-2" />
                           Voir les détails
                         </DropdownMenuItem>
@@ -1290,27 +1385,36 @@ export default function UsersManagementTable() {
         </DialogContent>
       </Dialog>
 
-      {/* Sheet Détails utilisateur */}
-      <Sheet open={isViewSheetOpen} onOpenChange={setIsViewSheetOpen}>
-        <SheetContent className=" p-4 w-[600px] max-w-[90vw] overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Détails de l'utilisateur</SheetTitle>
-            <SheetDescription>
+      {/* Modale Profil utilisateur.
+          Remplace le panneau latéral : un profil se lit en largeur — identité,
+          coordonnées, écrans et playlists côte à côte — alors qu'un tiroir de
+          600 px imposait une colonne unique et un long défilement. */}
+      <Dialog open={isProfileOpen} onOpenChange={setIsProfileOpen}>
+        <DialogContent className="sm:max-w-3xl p-0 gap-0 overflow-hidden max-h-[88vh] flex flex-col">
+          <DialogHeader className="px-6 py-4 border-b space-y-0">
+            <DialogTitle>Profil utilisateur</DialogTitle>
+            <DialogDescription>
               Informations complètes et ressources associées
-            </SheetDescription>
-          </SheetHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           {selectedUser && (
-            <div className="space-y-6 mt-6">
+            /* `flex-1 overflow-y-auto` : seul le corps défile. L'en-tête et la
+               barre d'actions restent visibles, alors que le tiroir faisait
+               défiler l'ensemble et repoussait les actions hors de l'écran. */
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
               {/* Profil */}
               <Card>
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
                     <Avatar className="h-16 w-16">
+                      {/* Chemin préfixé par l'API : `/uploads/media/…` seul
+                          visait l'origine du tableau de bord, pas celle du
+                          serveur, et l'avatar ne se chargeait jamais. */}
                       <AvatarImage
                         src={
                           selectedUser.avatar
-                            ? `/uploads/media/${selectedUser.avatar}`
+                            ? `${baseURL}/uploads/media/${selectedUser.avatar}`
                             : undefined
                         }
                       />
@@ -1342,7 +1446,10 @@ export default function UsersManagementTable() {
                     Informations personnelles
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                {/* Deux colonnes : la modale est bien plus large que le tiroir
+                    qu'elle remplace, et une colonne unique y laissait la moitié
+                    de la surface vide pour une fiche deux fois plus haute. */}
+                <CardContent className="grid gap-3 sm:grid-cols-2">
                   {selectedUser.phone && (
                     <div className="flex items-center gap-2">
                       <Phone className="h-4 w-4 text-muted-foreground" />
@@ -1385,41 +1492,63 @@ export default function UsersManagementTable() {
                 </CardContent>
               </Card>
 
-              {/* Statistiques */}
-              <div className="grid grid-cols-2 gap-4">
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex items-center gap-2">
-                      <Monitor className="h-5 w-5 text-blue-500" />
-                      <div>
-                        <div className="text-2xl font-bold">
-                          {/* {JSON.stringify(selectedUser)} */}
-                          {
-                            selectedUser.televisions?.length || 0
-                          }
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          Télévisions
+              {/* Statistiques.
+                  `_count` prioritaire sur la longueur du tableau : il est
+                  calculé côté base et reste juste même quand la relation n'est
+                  pas incluse dans la réponse, auquel cas `?.length` affichait 0
+                  pour un compte qui possède bel et bien des écrans. */}
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {[
+                  {
+                    icon: Monitor,
+                    label: "Écrans",
+                    value:
+                      selectedUser._count?.televisions ??
+                      selectedUser.televisions?.length ??
+                      0,
+                    tint: "bg-brand-lavender/25",
+                  },
+                  {
+                    icon: List,
+                    label: "Playlists",
+                    value:
+                      selectedUser._count?.playlists ??
+                      selectedUser.playlists?.length ??
+                      0,
+                    tint: "bg-brand-mint/40",
+                  },
+                  {
+                    icon: ImageIcon,
+                    label: "Médias",
+                    value: selectedUser._count?.medias ?? 0,
+                    tint: "bg-brand-peach/40",
+                  },
+                  {
+                    icon: Calendar,
+                    label: "Programmations",
+                    value: selectedUser._count?.schedules ?? 0,
+                    tint: "bg-brand-ochre/30",
+                  },
+                ].map(({ icon: Icon, label, value, tint }) => (
+                  <Card key={label}>
+                    <CardContent className="flex items-center gap-3 p-4">
+                      <div
+                        className={cn(
+                          "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg",
+                          tint,
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xl font-semibold">{value}</div>
+                        <div className="text-xs text-muted-foreground truncate">
+                          {label}
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex items-center gap-2">
-                      <List className="h-5 w-5 text-green-500" />
-                      <div>
-                        <div className="text-2xl font-bold">
-                          {selectedUser.playlists?.length || 0}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
-                          Playlists
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                ))}
               </div>
 
               {/* Télévisions */}
@@ -1433,35 +1562,53 @@ export default function UsersManagementTable() {
                     </CardHeader>
                     <CardContent className="space-y-3">
                       {selectedUser.televisions.map((tv) => (
-                        <div
+                        <Link
                           key={tv.id}
-                          className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                          to={`/dashboard/tv/${tv.id}`}
+                          onClick={() => setIsProfileOpen(false)}
+                          title={`Ouvrir l'écran ${tv.name}`}
+                          className="flex items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <div className="flex items-center gap-3">
-                            <Monitor className="h-4 w-4" />
-                            <div>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Monitor className="h-4 w-4 flex-shrink-0" />
+                            <div className="min-w-0">
                               <div className="font-medium">{tv.name}</div>
+                              {/* Les segments absents sont écartés avant la
+                                  jointure : `tv.location` est optionnel, et le
+                                  gabarit fixe produisait « • HD 1080P • … »
+                                  avec une puce orpheline en tête. */}
                               <div className="text-sm text-muted-foreground">
-                                {tv.location} •{" "}
-                                {tv.resolution.replace("_", " ")} •{" "}
-                                {tv.orientation}
+                                {[
+                                  tv.location,
+                                  tv.resolution?.replace("_", " "),
+                                  tv.orientation === "PORTRAIT"
+                                    ? "Portrait"
+                                    : "Paysage",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" • ")}
                               </div>
                             </div>
                           </div>
-                          <Badge
-                            variant={
-                              tv.status === "ONLINE"
-                                ? "default"
-                                : tv.status === "PLAYING"
-                                ? "default"
-                                : tv.status === "ERROR"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                          >
-                            {tv.status}
-                          </Badge>
-                        </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {/* Libellé traduit : l'enum brut (« ONLINE »,
+                                « PAUSED ») était affiché tel quel à l'écran. */}
+                            <Badge
+                              variant={
+                                tv.status === "ERROR"
+                                  ? "destructive"
+                                  : "secondary"
+                              }
+                              className={cn(
+                                TV_STATUS_LABELS[tv.status]?.online &&
+                                  "bg-success/10 text-success border border-success/30 hover:bg-success/10",
+                              )}
+                            >
+                              {TV_STATUS_LABELS[tv.status]?.label ?? tv.status}
+                            </Badge>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                          </div>
+                        </Link>
                       ))}
                     </CardContent>
                   </Card>
@@ -1476,77 +1623,107 @@ export default function UsersManagementTable() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
+                    {/* Chaque ligne mène au détail de la playlist. La modale est
+                        fermée explicitement : la navigation démonte cette page
+                        de toute façon, mais s'en remettre à ce démontage
+                        laisserait une modale ouverte le jour où la cible serait
+                        une route de cette même page. */}
                     {selectedUser.playlists.map((playlist) => (
-                      <div
+                      <Link
                         key={playlist.id}
-                        className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
+                        to={`/dashboard/playlists/${playlist.id}`}
+                        onClick={() => setIsProfileOpen(false)}
+                        title={`Ouvrir la playlist ${playlist.name}`}
+                        className="flex items-center justify-between gap-3 p-3 bg-muted/50 rounded-lg transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <div className="flex items-center gap-3">
-                          <List className="h-4 w-4" />
-                          <div>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <List className="h-4 w-4 flex-shrink-0" />
+                          <div className="min-w-0">
                             <div className="font-medium">{playlist.name}</div>
                             <div className="text-sm text-muted-foreground">
-                              {playlist._count?.items || 0} médias •{" "}
-                              {playlist.repeatMode}
-                              {playlist.shuffleMode && " • Shuffle"}
+                              {[
+                                `${playlist._count?.items ?? 0} média${
+                                  (playlist._count?.items ?? 0) > 1 ? "s" : ""
+                                }`,
+                                REPEAT_LABELS[playlist.repeatMode] ??
+                                  playlist.repeatMode,
+                                playlist.shuffleMode ? "Aléatoire" : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" • ")}
                             </div>
                           </div>
                         </div>
-                        <div className="flex gap-1">
+                        <div className="flex items-center gap-1 flex-shrink-0">
                           {playlist.isDefault && (
                             <Badge variant="outline">Défaut</Badge>
                           )}
                           {playlist.isActive && (
-                            <Badge variant="default">Active</Badge>
+                            <Badge className="bg-success/10 text-success border border-success/30 hover:bg-success/10">
+                              Active
+                            </Badge>
                           )}
+                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         </div>
-                      </div>
+                      </Link>
                     ))}
                   </CardContent>
                 </Card>
               )}
 
-              {/* Actions */}
-              <div className="flex gap-2 pt-4 border-t">
-                <Button
-                  variant="outline"
-                  onClick={() => openEditDialog(selectedUser)}
-                  className="flex-1"
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  Modifier
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleToggleStatus(selectedUser)}
-                  className="flex-1"
-                >
-                  {selectedUser.isActive ? (
-                    <>
-                      <UserX className="h-4 w-4 mr-2" />
-                      Désactiver
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="h-4 w-4 mr-2" />
-                      Activer
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    navigator.clipboard.writeText(selectedUser.id);
-                    toast.success("ID utilisateur copié");
-                  }}
-                >
-                  <Key className="h-4 w-4" />
-                </Button>
-              </div>
             </div>
           )}
-        </SheetContent>
-      </Sheet>
+
+          {/* Barre d'actions ANCRÉE, hors de la zone défilante : sur un compte
+              chargé d'écrans et de playlists, le tiroir la repoussait tout en
+              bas et il fallait dérouler toute la fiche pour l'atteindre. */}
+          {selectedUser && (
+            <div className="flex items-center gap-2 border-t px-6 py-4">
+              <Button
+                variant="outline"
+                onClick={() => openEditDialog(selectedUser)}
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Modifier
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => handleToggleStatus(selectedUser)}
+              >
+                {selectedUser.isActive ? (
+                  <>
+                    <UserX className="h-4 w-4 mr-2" />
+                    Désactiver
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="h-4 w-4 mr-2" />
+                    Activer
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                title="Copier l'identifiant du compte"
+                onClick={() => {
+                  navigator.clipboard.writeText(selectedUser.id);
+                  toast.success("Identifiant du compte copié");
+                }}
+              >
+                <Key className="h-4 w-4" />
+              </Button>
+
+              <Button
+                variant="ghost"
+                className="ml-auto"
+                onClick={() => setIsProfileOpen(false)}
+              >
+                Fermer
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog Confirmation suppression */}
       <AlertDialog
