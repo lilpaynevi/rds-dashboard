@@ -31,6 +31,25 @@ import {
 
 const PAGE_SIZE = 100;
 
+/**
+ * Raison lisible d'un échec de chargement : code HTTP et message du serveur.
+ * Un simple « impossible de charger » ne permettait pas de distinguer un
+ * serveur pas encore déployé (404) d'un accès refusé (403).
+ */
+const describeError = (error: any): string => {
+  const status = error?.response?.status;
+  const serverMessage = error?.response?.data?.message;
+  if (status === 404 && !serverMessage?.includes?.("introuvable")) {
+    return "le serveur ne connaît pas encore cette fonctionnalité (à redéployer)";
+  }
+  if (status === 403) return "accès refusé à cet écran";
+  if (status === 401) return "session expirée, reconnectez-vous";
+  if (status) {
+    return `erreur ${status}${serverMessage ? ` : ${serverMessage}` : ""}`;
+  }
+  return error?.message ?? "serveur injoignable";
+};
+
 /** Écart au-delà duquel l'horloge de l'appareil est signalée comme déréglée. */
 const CLOCK_DRIFT_WARNING_MS = 2 * 60_000;
 
@@ -111,8 +130,11 @@ export function TvActivityLog({ tvId }: { tvId: string }) {
       const page = await load();
       setEntries(page);
       setHasMore(page.length === PAGE_SIZE);
-    } catch {
-      setError("Impossible de charger le journal d'activité");
+    } catch (loadError) {
+      console.error("Journal d'activité:", loadError);
+      setError(
+        `Impossible de charger le journal d'activité (${describeError(loadError)})`,
+      );
     } finally {
       setLoading(false);
     }
@@ -130,8 +152,11 @@ export function TvActivityLog({ tvId }: { tvId: string }) {
       const page = await load(oldest.createdAt);
       setEntries((previous) => [...previous, ...page]);
       setHasMore(page.length === PAGE_SIZE);
-    } catch {
-      setError("Impossible de charger les entrées plus anciennes");
+    } catch (loadError) {
+      console.error("Journal d'activité:", loadError);
+      setError(
+        `Impossible de charger les entrées plus anciennes (${describeError(loadError)})`,
+      );
     } finally {
       setLoadingMore(false);
     }
