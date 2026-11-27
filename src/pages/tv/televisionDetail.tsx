@@ -34,6 +34,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Bug,
+  History,
   Building2,
   CalendarClock,
   Check,
@@ -68,6 +69,7 @@ import {
   type ScheduleRecord,
 } from "@/components/schedules/ScheduleDialog";
 import { WeeklyGrid, formatDays } from "@/components/schedules/WeeklyGrid";
+import { TvActivityLog } from "@/components/tv/TvActivityLog";
 
 /* ─── Types ──────────────────────────────────────────────────────────────── */
 
@@ -855,549 +857,390 @@ export function TelevisionDetail() {
         </div>
       )}
 
-      {/* ─── Identité de l'écran ─────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10">
-              <Info className="h-4 w-4 text-blue-500" />
-            </div>
-            Informations de l'écran
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <InfoTile
-              icon={User}
-              label="Propriétaire"
-              value={ownerName}
-              iconClass="text-blue-500"
-              bgClass="bg-blue-500/10"
-            />
-            <InfoTile
-              icon={Monitor}
-              label="Statut"
-              value={statusLabel}
-              iconClass={isOnline ? "text-emerald-500" : "text-muted-foreground"}
-              bgClass={isOnline ? "bg-emerald-500/10" : "bg-muted"}
-            />
-            <InfoTile
-              icon={Copy}
-              label="Code de connexion"
-              value={tv.codeConnection ?? "—"}
-              mono
-              iconClass="text-violet-500"
-              bgClass="bg-violet-500/10"
-              action={
-                tv.codeConnection ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 flex-shrink-0"
-                    onClick={copyCode}
-                    title="Copier le code"
-                  >
-                    {copied ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                ) : undefined
-              }
-            />
-            <InfoTile
-              icon={LayoutGrid}
-              label="Orientation"
-              value={
-                ORIENTATION_LABELS[tv.orientation ?? ""] || tv.orientation || "—"
-              }
-              iconClass="text-emerald-500"
-              bgClass="bg-emerald-500/10"
-            />
-            <InfoTile
-              icon={ImageIcon}
-              label="Résolution"
-              value={
-                RESOLUTION_LABELS[tv.resolution ?? ""] || tv.resolution || "—"
-              }
-              iconClass="text-orange-500"
-              bgClass="bg-orange-500/10"
-            />
-            <InfoTile
-              icon={Clock}
-              label="Dernière activité"
-              value={formatDateTime(tv.lastSeen ?? tv.updatedAt)}
-              iconClass="text-cyan-500"
-              bgClass="bg-cyan-500/10"
-            />
-          </div>
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="overview">
+            <Monitor className="mr-1.5 h-4 w-4" />
+            Vue d'ensemble
+          </TabsTrigger>
+          <TabsTrigger value="activity">
+            <History className="mr-1.5 h-4 w-4" />
+            Journal d'activité
+          </TabsTrigger>
+        </TabsList>
 
-          {(tv.user?.email || tv.user?.company || tv.user?.city) && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-              {tv.user?.company && (
-                <span className="flex items-center gap-1">
-                  <Building2 className="h-3 w-3" />
-                  {tv.user.company}
-                </span>
-              )}
-              {tv.user?.email && (
-                <span className="flex items-center gap-1">
-                  <Mail className="h-3 w-3" />
-                  {tv.user.email}
-                </span>
-              )}
-              {(tv.user?.city || tv.user?.department) && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {[tv.user?.city, tv.user?.department]
-                    .filter(Boolean)
-                    .join(", ")}
-                </span>
-              )}
-              {tv.deviceId && (
-                <span className="font-mono">Device : {tv.deviceId}</span>
-              )}
-            </div>
-          )}
+        {/* Démonté hors de son onglet : le journal ne se charge qu'à l'ouverture. */}
+        <TabsContent value="activity">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2.5 text-base">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-500/10">
+                  <History className="h-4 w-4 text-slate-600" />
+                </div>
+                Journal d'activité
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TvActivityLog tvId={tvId} />
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          <Separator />
-
-          {/* ── Média en cours de lecture (temps réel) ── */}
-          <div
-            className={cn(
-              "rounded-xl border p-4",
-              playing
-                ? "border-emerald-500/30 bg-emerald-500/5"
-                : "border-dashed bg-muted/30",
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl",
-                  playing ? "bg-emerald-500/10" : "bg-muted",
-                )}
-              >
-                <Radio
-                  className={cn(
-                    "h-5 w-5",
-                    playing
-                      ? "animate-pulse text-emerald-500"
-                      : "text-muted-foreground",
-                  )}
+        <TabsContent value="overview" className="space-y-6">
+          {/* ─── Identité de l'écran ─────────────────────────────────────────── */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2.5 text-base">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10">
+                  <Info className="h-4 w-4 text-blue-500" />
+                </div>
+                Informations de l'écran
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <InfoTile
+                  icon={User}
+                  label="Propriétaire"
+                  value={ownerName}
+                  iconClass="text-blue-500"
+                  bgClass="bg-blue-500/10"
                 />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Média en cours de lecture
-                </p>
-                {playing ? (
-                  <>
-                    <p className="truncate text-sm font-semibold">
-                      {playing.mediaTitle ??
-                        (playing.mediaId
-                          ? `Média ${playing.mediaId.slice(0, 8)}…`
-                          : "Média inconnu")}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {playing.playlistName ??
-                        (playing.playlistId
-                          ? `Playlist ${playing.playlistId.slice(0, 8)}…`
-                          : "Playlist inconnue")}
-                      {nowPlayingProgress
-                        ? ` · média ${nowPlayingProgress.shown} sur ${nowPlayingProgress.total}`
-                        : ""}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {isOnline
-                      ? "L'écran est connecté mais n'a encore rien signalé."
-                      : "Écran hors ligne — aucune lecture en cours."}
-                  </p>
-                )}
-              </div>
-            </div>
-            {nowPlayingProgress && (
-              <Progress
-                value={nowPlayingProgress.percent}
-                className="mt-3 h-1.5"
-              />
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ─── File d'attente ──────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2.5 text-base">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
-                <ListMusic className="h-4 w-4 text-violet-500" />
-              </div>
-              File d'attente
-              <Badge variant="secondary" className="text-xs">
-                {queue.length} playlist{queue.length !== 1 ? "s" : ""}
-              </Badge>
-            </CardTitle>
-            {reordering && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Enregistrement de l'ordre…
-              </span>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-3">
-          {/* Explication du modèle de diffusion */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-blue-300 bg-blue-500/5 p-3">
-            <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600" />
-            <p className="text-xs text-blue-700">
-              Les playlists s'enchaînent sur l'écran <strong>dans cet ordre,
-              de haut en bas, puis en boucle</strong>. Une playlist pilotée par
-              une programmation n'est diffusée que pendant sa fenêtre horaire :
-              en dehors, elle est sautée et la suivante prend la main.
-            </p>
-          </div>
-
-          {queueError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{queueError}</span>
-            </div>
-          )}
-
-          {queue.length === 0 && !queueError ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12">
-              <ListMusic className="h-7 w-7 text-muted-foreground" />
-              <p className="text-sm font-medium">File d'attente vide</p>
-              <p className="max-w-md text-center text-xs text-muted-foreground">
-                Assignez une playlist à cet écran depuis la page « Gestion des
-                playlists » pour la voir apparaître ici.
-              </p>
-              <Link to="/dashboard/playlists/manage">
-                <Button variant="outline" size="sm" className="mt-1">
-                  <ListMusic className="mr-1.5 h-3.5 w-3.5" />
-                  Gérer les playlists
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {queue.map((entry, index) => {
-                const isScheduled = scheduledPlaylistIds.has(entry.playlistId);
-                const isCurrent =
-                  !!playing?.playlistId &&
-                  playing.playlistId === entry.playlistId;
-
-                return (
-                  <div
-                    key={entry.id}
-                    className={cn(
-                      "flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
-                      isCurrent
-                        ? "border-emerald-500/40 bg-emerald-500/5"
-                        : "bg-muted/30",
-                    )}
-                  >
-                    {/* Rang */}
-                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border bg-background text-sm font-bold tabular-nums">
-                      {index + 1}
-                    </div>
-
-                    {/* Identité */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-semibold">
-                          {entry.playlist?.name ??
-                            `Playlist ${entry.playlistId.slice(0, 8)}`}
-                        </p>
-                        {isCurrent && (
-                          <Badge className="gap-1 border border-emerald-200 bg-emerald-500/10 text-[10px] text-emerald-600 hover:bg-emerald-500/10">
-                            <Radio className="h-2.5 w-2.5" />
-                            En cours
-                          </Badge>
-                        )}
-                        {entry.playlist?.isActive === false && (
-                          <Badge variant="secondary" className="text-[10px]">
-                            Playlist inactive
-                          </Badge>
-                        )}
-                        {isScheduled && (
-                          <Badge className="gap-1 border border-amber-200 bg-amber-500/10 text-[10px] text-amber-700 hover:bg-amber-500/10">
-                            <CalendarClock className="h-2.5 w-2.5" />
-                            Programmée
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <ImageIcon className="h-3 w-3" />
-                          {entry.mediaCount} média
-                          {entry.mediaCount !== 1 ? "s" : ""}
-                        </span>
-                        <span className="font-mono text-[10px] opacity-70">
-                          position {entry.position}
-                        </span>
-                        {entry.playlist?.description && (
-                          <span className="truncate">
-                            {entry.playlist.description}
-                          </span>
-                        )}
-                      </p>
-
-                      {/* Fenêtres horaires qui pilotent cette playlist */}
-                      {(entry.schedules ?? []).length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {(entry.schedules ?? []).map((schedule) => (
-                            <button
-                              key={schedule.id}
-                              type="button"
-                              onClick={() =>
-                                openEditSchedule(
-                                  gridSchedules.find(
-                                    (s) => s.id === schedule.id,
-                                  ) ?? null,
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 transition-colors hover:bg-amber-500/20"
-                              title="Modifier cette programmation"
-                            >
-                              <Clock className="h-2.5 w-2.5" />
-                              {schedule.startTime} → {schedule.endTime}
-                              <span className="opacity-70">
-                                {formatDays(schedule.daysOfWeek)}
-                              </span>
-                              {schedule.televisionId === null && (
-                                <span className="opacity-70">· globale</span>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-shrink-0 items-center gap-1">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === 0 || reordering}
-                        onClick={() => moveEntry(index, -1)}
-                        title="Monter dans la file"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === queue.length - 1 || reordering}
-                        onClick={() => moveEntry(index, 1)}
-                        title="Descendre dans la file"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </Button>
+                <InfoTile
+                  icon={Monitor}
+                  label="Statut"
+                  value={statusLabel}
+                  iconClass={isOnline ? "text-emerald-500" : "text-muted-foreground"}
+                  bgClass={isOnline ? "bg-emerald-500/10" : "bg-muted"}
+                />
+                <InfoTile
+                  icon={Copy}
+                  label="Code de connexion"
+                  value={tv.codeConnection ?? "—"}
+                  mono
+                  iconClass="text-violet-500"
+                  bgClass="bg-violet-500/10"
+                  action={
+                    tv.codeConnection ? (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
-                        disabled={reordering}
-                        onClick={() => setQueueRemoveTarget(entry)}
-                        title="Retirer de la file"
+                        className="h-7 w-7 flex-shrink-0"
+                        onClick={copyCode}
+                        title="Copier le code"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        {copied ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
                       </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ─── Programmation ───────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2.5 text-base">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10">
-                <CalendarClock className="h-4 w-4 text-amber-500" />
+                    ) : undefined
+                  }
+                />
+                <InfoTile
+                  icon={LayoutGrid}
+                  label="Orientation"
+                  value={
+                    ORIENTATION_LABELS[tv.orientation ?? ""] || tv.orientation || "—"
+                  }
+                  iconClass="text-emerald-500"
+                  bgClass="bg-emerald-500/10"
+                />
+                <InfoTile
+                  icon={ImageIcon}
+                  label="Résolution"
+                  value={
+                    RESOLUTION_LABELS[tv.resolution ?? ""] || tv.resolution || "—"
+                  }
+                  iconClass="text-orange-500"
+                  bgClass="bg-orange-500/10"
+                />
+                <InfoTile
+                  icon={Clock}
+                  label="Dernière activité"
+                  value={formatDateTime(tv.lastSeen ?? tv.updatedAt)}
+                  iconClass="text-cyan-500"
+                  bgClass="bg-cyan-500/10"
+                />
               </div>
-              Programmation
-              <Badge variant="secondary" className="text-xs">
-                {gridSchedules.length}
-              </Badge>
-            </CardTitle>
-            <Button size="sm" onClick={openCreateSchedule}>
-              <Plus className="mr-1.5 h-4 w-4" />
-              Nouvelle programmation
-            </Button>
-          </div>
-        </CardHeader>
 
-        <CardContent className="space-y-3">
-          {scheduleError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{scheduleError}</span>
-            </div>
-          )}
+              {(tv.user?.email || tv.user?.company || tv.user?.city) && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                  {tv.user?.company && (
+                    <span className="flex items-center gap-1">
+                      <Building2 className="h-3 w-3" />
+                      {tv.user.company}
+                    </span>
+                  )}
+                  {tv.user?.email && (
+                    <span className="flex items-center gap-1">
+                      <Mail className="h-3 w-3" />
+                      {tv.user.email}
+                    </span>
+                  )}
+                  {(tv.user?.city || tv.user?.department) && (
+                    <span className="flex items-center gap-1">
+                      <MapPin className="h-3 w-3" />
+                      {[tv.user?.city, tv.user?.department]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  )}
+                  {tv.deviceId && (
+                    <span className="font-mono">Device : {tv.deviceId}</span>
+                  )}
+                </div>
+              )}
 
-          <Tabs defaultValue="grid">
-            <TabsList>
-              <TabsTrigger value="grid">
-                <LayoutGrid className="mr-1.5 h-3.5 w-3.5" />
-                Semaine
-              </TabsTrigger>
-              <TabsTrigger value="list">
-                <List className="mr-1.5 h-3.5 w-3.5" />
-                Liste
-              </TabsTrigger>
-            </TabsList>
+              <Separator />
 
-            <TabsContent value="grid" className="pt-3">
-              <WeeklyGrid
-                schedules={gridSchedules}
-                onSelect={(picked) =>
-                  openEditSchedule(
-                    gridSchedules.find((s) => s.id === picked.id) ?? null,
-                  )
-                }
-              />
-            </TabsContent>
-
-            <TabsContent value="list" className="pt-3">
-              {gridSchedules.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12">
-                  <CalendarClock className="h-7 w-7 text-muted-foreground" />
-                  <p className="text-sm font-medium">Aucune programmation</p>
-                  <p className="max-w-md text-center text-xs text-muted-foreground">
-                    Sans programmation, chaque playlist de la file est diffusée
-                    en continu, sans restriction horaire.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1"
-                    onClick={openCreateSchedule}
+              {/* ── Média en cours de lecture (temps réel) ── */}
+              <div
+                className={cn(
+                  "rounded-xl border p-4",
+                  playing
+                    ? "border-emerald-500/30 bg-emerald-500/5"
+                    : "border-dashed bg-muted/30",
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={cn(
+                      "flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl",
+                      playing ? "bg-emerald-500/10" : "bg-muted",
+                    )}
                   >
-                    <Plus className="mr-1.5 h-3.5 w-3.5" />
-                    Créer une programmation
-                  </Button>
+                    <Radio
+                      className={cn(
+                        "h-5 w-5",
+                        playing
+                          ? "animate-pulse text-emerald-500"
+                          : "text-muted-foreground",
+                      )}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Média en cours de lecture
+                    </p>
+                    {playing ? (
+                      <>
+                        <p className="truncate text-sm font-semibold">
+                          {playing.mediaTitle ??
+                            (playing.mediaId
+                              ? `Média ${playing.mediaId.slice(0, 8)}…`
+                              : "Média inconnu")}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {playing.playlistName ??
+                            (playing.playlistId
+                              ? `Playlist ${playing.playlistId.slice(0, 8)}…`
+                              : "Playlist inconnue")}
+                          {nowPlayingProgress
+                            ? ` · média ${nowPlayingProgress.shown} sur ${nowPlayingProgress.total}`
+                            : ""}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {isOnline
+                          ? "L'écran est connecté mais n'a encore rien signalé."
+                          : "Écran hors ligne — aucune lecture en cours."}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {nowPlayingProgress && (
+                  <Progress
+                    value={nowPlayingProgress.percent}
+                    className="mt-3 h-1.5"
+                  />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ─── File d'attente ──────────────────────────────────────────────── */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2.5 text-base">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+                    <ListMusic className="h-4 w-4 text-violet-500" />
+                  </div>
+                  File d'attente
+                  <Badge variant="secondary" className="text-xs">
+                    {queue.length} playlist{queue.length !== 1 ? "s" : ""}
+                  </Badge>
+                </CardTitle>
+                {reordering && (
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Enregistrement de l'ordre…
+                  </span>
+                )}
+              </div>
+            </CardHeader>
+
+            <CardContent className="space-y-3">
+              {/* Explication du modèle de diffusion */}
+              <div className="flex items-start gap-2.5 rounded-xl border border-blue-300 bg-blue-500/5 p-3">
+                <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-600" />
+                <p className="text-xs text-blue-700">
+                  Les playlists s'enchaînent sur l'écran <strong>dans cet ordre,
+                  de haut en bas, puis en boucle</strong>. Une playlist pilotée par
+                  une programmation n'est diffusée que pendant sa fenêtre horaire :
+                  en dehors, elle est sautée et la suivante prend la main.
+                </p>
+              </div>
+
+              {queueError && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{queueError}</span>
+                </div>
+              )}
+
+              {queue.length === 0 && !queueError ? (
+                <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12">
+                  <ListMusic className="h-7 w-7 text-muted-foreground" />
+                  <p className="text-sm font-medium">File d'attente vide</p>
+                  <p className="max-w-md text-center text-xs text-muted-foreground">
+                    Assignez une playlist à cet écran depuis la page « Gestion des
+                    playlists » pour la voir apparaître ici.
+                  </p>
+                  <Link to="/dashboard/playlists/manage">
+                    <Button variant="outline" size="sm" className="mt-1">
+                      <ListMusic className="mr-1.5 h-3.5 w-3.5" />
+                      Gérer les playlists
+                    </Button>
+                  </Link>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {gridSchedules.map((schedule) => {
-                    const isGlobal = schedule.televisionId === null;
-                    const active = schedule.isActive ?? true;
+                  {queue.map((entry, index) => {
+                    const isScheduled = scheduledPlaylistIds.has(entry.playlistId);
+                    const isCurrent =
+                      !!playing?.playlistId &&
+                      playing.playlistId === entry.playlistId;
+
                     return (
                       <div
-                        key={schedule.id}
+                        key={entry.id}
                         className={cn(
-                          "flex flex-wrap items-center gap-3 rounded-xl border p-3",
-                          active ? "bg-muted/30" : "bg-muted/10 opacity-70",
+                          "flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors",
+                          isCurrent
+                            ? "border-emerald-500/40 bg-emerald-500/5"
+                            : "bg-muted/30",
                         )}
                       >
-                        <div
-                          className={cn(
-                            "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg",
-                            active ? "bg-amber-500/10" : "bg-muted",
-                          )}
-                        >
-                          <Clock
-                            className={cn(
-                              "h-4 w-4",
-                              active
-                                ? "text-amber-500"
-                                : "text-muted-foreground",
-                            )}
-                          />
+                        {/* Rang */}
+                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border bg-background text-sm font-bold tabular-nums">
+                          {index + 1}
                         </div>
 
+                        {/* Identité */}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-semibold">
-                              {schedule.title || "Programmation"}
+                              {entry.playlist?.name ??
+                                `Playlist ${entry.playlistId.slice(0, 8)}`}
                             </p>
-                            {isGlobal && (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px]"
-                                title="Non rattachée à un écran : s'applique à toutes les diffusions de la playlist"
-                              >
-                                Globale
+                            {isCurrent && (
+                              <Badge className="gap-1 border border-emerald-200 bg-emerald-500/10 text-[10px] text-emerald-600 hover:bg-emerald-500/10">
+                                <Radio className="h-2.5 w-2.5" />
+                                En cours
                               </Badge>
                             )}
-                            {schedule.priority != null && (
-                              <Badge
-                                variant="secondary"
-                                className="text-[10px]"
-                              >
-                                P{schedule.priority}
+                            {entry.playlist?.isActive === false && (
+                              <Badge variant="secondary" className="text-[10px]">
+                                Playlist inactive
+                              </Badge>
+                            )}
+                            {isScheduled && (
+                              <Badge className="gap-1 border border-amber-200 bg-amber-500/10 text-[10px] text-amber-700 hover:bg-amber-500/10">
+                                <CalendarClock className="h-2.5 w-2.5" />
+                                Programmée
                               </Badge>
                             )}
                           </div>
-                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
-                              <ListMusic className="h-3 w-3" />
-                              {schedule.playlist?.name ??
-                                (schedule.playlistId
-                                  ? `Playlist ${schedule.playlistId.slice(0, 8)}`
-                                  : "Aucune playlist")}
+                              <ImageIcon className="h-3 w-3" />
+                              {entry.mediaCount} média
+                              {entry.mediaCount !== 1 ? "s" : ""}
                             </span>
-                            <span className="tabular-nums">
-                              {schedule.startTime} → {schedule.endTime}
+                            <span className="font-mono text-[10px] opacity-70">
+                              position {entry.position}
                             </span>
-                            <span>{formatDays(schedule.daysOfWeek)}</span>
-                            {(schedule.startDate || schedule.endDate) && (
-                              <span>
-                                {schedule.startDate
-                                  ? new Date(
-                                      schedule.startDate,
-                                    ).toLocaleDateString("fr-FR")
-                                  : "…"}
-                                {" → "}
-                                {schedule.endDate
-                                  ? new Date(
-                                      schedule.endDate,
-                                    ).toLocaleDateString("fr-FR")
-                                  : "…"}
+                            {entry.playlist?.description && (
+                              <span className="truncate">
+                                {entry.playlist.description}
                               </span>
                             )}
                           </p>
+
+                          {/* Fenêtres horaires qui pilotent cette playlist */}
+                          {(entry.schedules ?? []).length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {(entry.schedules ?? []).map((schedule) => (
+                                <button
+                                  key={schedule.id}
+                                  type="button"
+                                  onClick={() =>
+                                    openEditSchedule(
+                                      gridSchedules.find(
+                                        (s) => s.id === schedule.id,
+                                      ) ?? null,
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 transition-colors hover:bg-amber-500/20"
+                                  title="Modifier cette programmation"
+                                >
+                                  <Clock className="h-2.5 w-2.5" />
+                                  {schedule.startTime} → {schedule.endTime}
+                                  <span className="opacity-70">
+                                    {formatDays(schedule.daysOfWeek)}
+                                  </span>
+                                  {schedule.televisionId === null && (
+                                    <span className="opacity-70">· globale</span>
+                                  )}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex flex-shrink-0 items-center gap-1.5">
-                          {pendingScheduleId === schedule.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                          ) : (
-                            <Switch
-                              checked={active}
-                              onCheckedChange={() => toggleSchedule(schedule)}
-                              title={active ? "Désactiver" : "Activer"}
-                            />
-                          )}
+                        {/* Actions */}
+                        <div className="flex flex-shrink-0 items-center gap-1">
                           <Button
                             variant="outline"
                             size="icon"
                             className="h-8 w-8"
-                            onClick={() => openEditSchedule(schedule)}
-                            title="Modifier"
+                            disabled={index === 0 || reordering}
+                            onClick={() => moveEntry(index, -1)}
+                            title="Monter dans la file"
                           >
-                            <Pencil className="h-3.5 w-3.5" />
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8"
+                            disabled={index === queue.length - 1 || reordering}
+                            onClick={() => moveEntry(index, 1)}
+                            title="Descendre dans la file"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => setScheduleDeleteTarget(schedule)}
-                            title="Supprimer"
+                            disabled={reordering}
+                            onClick={() => setQueueRemoveTarget(entry)}
+                            title="Retirer de la file"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -1407,114 +1250,306 @@ export function TelevisionDetail() {
                   })}
                 </div>
               )}
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
-      {/* ─── Diagnostic ──────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
-              <Bug className="h-4 w-4 text-violet-600" />
-            </div>
-            Diagnostic
-          </CardTitle>
-        </CardHeader>
+          {/* ─── Programmation ───────────────────────────────────────────────── */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2.5 text-base">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10">
+                    <CalendarClock className="h-4 w-4 text-amber-500" />
+                  </div>
+                  Programmation
+                  <Badge variant="secondary" className="text-xs">
+                    {gridSchedules.length}
+                  </Badge>
+                </CardTitle>
+                <Button size="sm" onClick={openCreateSchedule}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Nouvelle programmation
+                </Button>
+              </div>
+            </CardHeader>
 
-        <CardContent>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Mode debug sur l'écran</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Affiche par-dessus la diffusion ce que la TV a reçu et ce
-                qu'elle en déduit : plannings, file d'attente, playlist en
-                cours, heures d'allumage et d'extinction, heure de l'appareil et
-                journal des derniers événements. Visible par toute personne
-                devant l'écran : pensez à le désactiver.
-              </p>
-              {debugEnabled === null && (
-                <p className="mt-1.5 text-xs text-amber-700">
-                  État inconnu : l'écran ne répond pas (hors ligne ou
-                  application à mettre à jour).
-                </p>
+            <CardContent className="space-y-3">
+              {scheduleError && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{scheduleError}</span>
+                </div>
               )}
-            </div>
-            <div className="flex flex-shrink-0 items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                {debugEnabled ? "Affiché" : "Masqué"}
-              </span>
-              <Switch
-                checked={!!debugEnabled}
-                onCheckedChange={toggleDebug}
-                aria-label="Mode debug sur l'écran"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* ─── Zone sensible ───────────────────────────────────────────────── */}
-      <Card className="border-destructive/40">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2.5 text-base">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10">
-              <ShieldAlert className="h-4 w-4 text-destructive" />
-            </div>
-            Zone sensible
-          </CardTitle>
-        </CardHeader>
+              <Tabs defaultValue="grid">
+                <TabsList>
+                  <TabsTrigger value="grid">
+                    <LayoutGrid className="mr-1.5 h-3.5 w-3.5" />
+                    Semaine
+                  </TabsTrigger>
+                  <TabsTrigger value="list">
+                    <List className="mr-1.5 h-3.5 w-3.5" />
+                    Liste
+                  </TabsTrigger>
+                </TabsList>
 
-        <CardContent className="space-y-3">
-          {/* ── Dissociation : réversible, l'écran survit ── */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-500/5 p-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-amber-700">
-                Dissocier de l'utilisateur
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {tv.userId
-                  ? "L'écran n'est pas supprimé : il est seulement détaché de son propriétaire. Il conserve son code de connexion, redevient appairable, et un écran est libéré sur l'abonnement."
-                  : "Cet écran n'est rattaché à aucun utilisateur : il est déjà libre et appairable."}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              className="flex-shrink-0 border-amber-300 text-amber-700 hover:bg-amber-500/10 hover:text-amber-800"
-              disabled={!tv.userId || dissociating || deleting}
-              onClick={() => setDissociateOpen(true)}
-            >
-              <Unlink className="mr-1.5 h-4 w-4" />
-              Dissocier
-            </Button>
-          </div>
+                <TabsContent value="grid" className="pt-3">
+                  <WeeklyGrid
+                    schedules={gridSchedules}
+                    onSelect={(picked) =>
+                      openEditSchedule(
+                        gridSchedules.find((s) => s.id === picked.id) ?? null,
+                      )
+                    }
+                  />
+                </TabsContent>
 
-          {/* ── Suppression : irréversible ── */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-destructive">
-                Supprimer l'écran
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Action irréversible : l'écran, sa file d'attente, ses
-                assignations de playlists et les programmations qui lui sont
-                rattachées disparaissent définitivement. Les playlists et les
-                médias, eux, sont conservés.
-              </p>
-            </div>
-            <Button
-              variant="destructive"
-              className="flex-shrink-0"
-              disabled={deleting || dissociating}
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 className="mr-1.5 h-4 w-4" />
-              Supprimer l'écran
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+                <TabsContent value="list" className="pt-3">
+                  {gridSchedules.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-12">
+                      <CalendarClock className="h-7 w-7 text-muted-foreground" />
+                      <p className="text-sm font-medium">Aucune programmation</p>
+                      <p className="max-w-md text-center text-xs text-muted-foreground">
+                        Sans programmation, chaque playlist de la file est diffusée
+                        en continu, sans restriction horaire.
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-1"
+                        onClick={openCreateSchedule}
+                      >
+                        <Plus className="mr-1.5 h-3.5 w-3.5" />
+                        Créer une programmation
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {gridSchedules.map((schedule) => {
+                        const isGlobal = schedule.televisionId === null;
+                        const active = schedule.isActive ?? true;
+                        return (
+                          <div
+                            key={schedule.id}
+                            className={cn(
+                              "flex flex-wrap items-center gap-3 rounded-xl border p-3",
+                              active ? "bg-muted/30" : "bg-muted/10 opacity-70",
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg",
+                                active ? "bg-amber-500/10" : "bg-muted",
+                              )}
+                            >
+                              <Clock
+                                className={cn(
+                                  "h-4 w-4",
+                                  active
+                                    ? "text-amber-500"
+                                    : "text-muted-foreground",
+                                )}
+                              />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-sm font-semibold">
+                                  {schedule.title || "Programmation"}
+                                </p>
+                                {isGlobal && (
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px]"
+                                    title="Non rattachée à un écran : s'applique à toutes les diffusions de la playlist"
+                                  >
+                                    Globale
+                                  </Badge>
+                                )}
+                                {schedule.priority != null && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-[10px]"
+                                  >
+                                    P{schedule.priority}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <ListMusic className="h-3 w-3" />
+                                  {schedule.playlist?.name ??
+                                    (schedule.playlistId
+                                      ? `Playlist ${schedule.playlistId.slice(0, 8)}`
+                                      : "Aucune playlist")}
+                                </span>
+                                <span className="tabular-nums">
+                                  {schedule.startTime} → {schedule.endTime}
+                                </span>
+                                <span>{formatDays(schedule.daysOfWeek)}</span>
+                                {(schedule.startDate || schedule.endDate) && (
+                                  <span>
+                                    {schedule.startDate
+                                      ? new Date(
+                                          schedule.startDate,
+                                        ).toLocaleDateString("fr-FR")
+                                      : "…"}
+                                    {" → "}
+                                    {schedule.endDate
+                                      ? new Date(
+                                          schedule.endDate,
+                                        ).toLocaleDateString("fr-FR")
+                                      : "…"}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-shrink-0 items-center gap-1.5">
+                              {pendingScheduleId === schedule.id ? (
+                                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                              ) : (
+                                <Switch
+                                  checked={active}
+                                  onCheckedChange={() => toggleSchedule(schedule)}
+                                  title={active ? "Désactiver" : "Activer"}
+                                />
+                              )}
+                              <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => openEditSchedule(schedule)}
+                                title="Modifier"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                                onClick={() => setScheduleDeleteTarget(schedule)}
+                                title="Supprimer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+
+          {/* ─── Diagnostic ──────────────────────────────────────────────────── */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2.5 text-base">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+                  <Bug className="h-4 w-4 text-violet-600" />
+                </div>
+                Diagnostic
+              </CardTitle>
+            </CardHeader>
+
+            <CardContent>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">Mode debug sur l'écran</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Affiche par-dessus la diffusion ce que la TV a reçu et ce
+                    qu'elle en déduit : plannings, file d'attente, playlist en
+                    cours, heures d'allumage et d'extinction, heure de l'appareil et
+                    journal des derniers événements. Visible par toute personne
+                    devant l'écran : pensez à le désactiver.
+                  </p>
+                  {debugEnabled === null && (
+                    <p className="mt-1.5 text-xs text-amber-700">
+                      État inconnu : l'écran ne répond pas (hors ligne ou
+                      application à mettre à jour).
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-shrink-0 items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {debugEnabled ? "Affiché" : "Masqué"}
+                  </span>
+                  <Switch
+                    checked={!!debugEnabled}
+                    onCheckedChange={toggleDebug}
+                    aria-label="Mode debug sur l'écran"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ─── Zone sensible ───────────────────────────────────────────────── */}
+          <Card className="border-destructive/40">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2.5 text-base">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10">
+                  <ShieldAlert className="h-4 w-4 text-destructive" />
+                </div>
+                Zone sensible
+              </CardTitle>
+            </CardHeader>
+
+            <CardContent className="space-y-3">
+              {/* ── Dissociation : réversible, l'écran survit ── */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-500/5 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-amber-700">
+                    Dissocier de l'utilisateur
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {tv.userId
+                      ? "L'écran n'est pas supprimé : il est seulement détaché de son propriétaire. Il conserve son code de connexion, redevient appairable, et un écran est libéré sur l'abonnement."
+                      : "Cet écran n'est rattaché à aucun utilisateur : il est déjà libre et appairable."}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="flex-shrink-0 border-amber-300 text-amber-700 hover:bg-amber-500/10 hover:text-amber-800"
+                  disabled={!tv.userId || dissociating || deleting}
+                  onClick={() => setDissociateOpen(true)}
+                >
+                  <Unlink className="mr-1.5 h-4 w-4" />
+                  Dissocier
+                </Button>
+              </div>
+
+              {/* ── Suppression : irréversible ── */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-destructive">
+                    Supprimer l'écran
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Action irréversible : l'écran, sa file d'attente, ses
+                    assignations de playlists et les programmations qui lui sont
+                    rattachées disparaissent définitivement. Les playlists et les
+                    médias, eux, sont conservés.
+                  </p>
+                </div>
+                <Button
+                  variant="destructive"
+                  className="flex-shrink-0"
+                  disabled={deleting || dissociating}
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Supprimer l'écran
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+        </TabsContent>
+      </Tabs>
 
       {/* ─── Dialogues ───────────────────────────────────────────────────── */}
       <ScheduleDialog

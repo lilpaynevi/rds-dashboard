@@ -142,3 +142,27 @@ export interface TvDebugStatePayload {
 export const setTvDebug = (tvId: string, enabled?: boolean) => {
   socket.emit("tv-debug", { tvId, enabled });
 };
+
+// ─── Journal d'activité ──────────────────────────────────────────────────────
+
+export type TvActivityLevel = "info" | "warn" | "error";
+
+/**
+ * Entrée du journal d'activité d'un écran. Même forme pour `GET
+ * /televisions/:tvId/activity` et pour l'événement temps réel `tv-activity`,
+ * diffusé dans la room `tv:<tvId>` à chaque nouvelle entrée.
+ */
+export interface TvActivityEntry {
+  id: string;
+  tvId: string;
+  /** CONNECTED, DISCONNECTED, POWER_COMMAND, TV_EVENT… */
+  action: string;
+  level: TvActivityLevel;
+  message: string;
+  /** `tv` : remonté par l'écran ; `server` : constaté par le serveur. */
+  source: "tv" | "server";
+  /** ISO 8601, heure du serveur à l'enregistrement. */
+  createdAt: string;
+  /** ISO 8601, heure de l'appareil (entrées `tv` uniquement). */
+  deviceAt?: string | null;
+}
