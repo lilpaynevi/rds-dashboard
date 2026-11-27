@@ -122,3 +122,23 @@ export const watchTvs = (tvIds: string[]) => {
 export const powerTv = (tvId: string, action: TvPowerAction) => {
   socket.emit("tv-power", { tvId, action });
 };
+
+// ─── Mode debug de la TV ─────────────────────────────────────────────────────
+
+/**
+ * Émis dans la room `tv:<tvId>` par la TV elle-même (relayé par handleTVDebugState)
+ * à chaque changement de son écran de diagnostic — depuis le dashboard, l'app
+ * mobile ou la télécommande — et en réponse à une simple demande d'état.
+ */
+export interface TvDebugStatePayload {
+  tvId: string;
+  enabled: boolean;
+}
+
+/**
+ * Affiche ou masque l'écran de diagnostic d'une TV. Sans `enabled`, demande
+ * seulement son état : la TV répond par `tv-debug-state`.
+ */
+export const setTvDebug = (tvId: string, enabled?: boolean) => {
+  socket.emit("tv-debug", { tvId, enabled });
+};

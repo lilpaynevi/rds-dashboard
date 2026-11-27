@@ -33,6 +33,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Bug,
   Building2,
   CalendarClock,
   Check,
@@ -61,7 +62,7 @@ import {
 } from "lucide-react";
 import api from "@/scripts/fetch.api";
 import { useTvRealtime } from "@/hooks/useTvRealtime";
-import { socket } from "@/scripts/socket";
+import { setTvDebug, socket, type TvDebugStatePayload } from "@/scripts/socket";
 import {
   ScheduleDialog,
   type ScheduleRecord,
@@ -364,6 +365,35 @@ export function TelevisionDetail() {
       socket.off("tv-schedules-updated", onSchedulesUpdated);
     };
   }, [tvId, loadQueue, loadSchedules]);
+
+  /**
+   * Écran de diagnostic de la TV. `null` tant qu'elle n'a pas répondu : hors
+   * ligne, ou sur une version qui ne connaît pas encore le mode debug.
+   */
+  const [debugEnabled, setDebugEnabled] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!tvId) return;
+    setDebugEnabled(null);
+
+    const onDebugState = (payload: TvDebugStatePayload) => {
+      if (payload?.tvId !== tvId) return;
+      setDebugEnabled(!!payload.enabled);
+    };
+
+    socket.on("tv-debug-state", onDebugState);
+    // La réponse arrive par la room de l'écran, déjà rejointe par useTvRealtime.
+    setTvDebug(tvId);
+    return () => {
+      socket.off("tv-debug-state", onDebugState);
+    };
+  }, [tvId]);
+
+  const toggleDebug = (enabled: boolean) => {
+    if (!tvId) return;
+    // Pas de mise à jour optimiste : l'état affiché est celui que la TV confirme.
+    setTvDebug(tvId, enabled);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -1379,6 +1409,49 @@ export function TelevisionDetail() {
               )}
             </TabsContent>
           </Tabs>
+        </CardContent>
+      </Card>
+
+      {/* ─── Diagnostic ──────────────────────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2.5 text-base">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+              <Bug className="h-4 w-4 text-violet-600" />
+            </div>
+            Diagnostic
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">Mode debug sur l'écran</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Affiche par-dessus la diffusion ce que la TV a reçu et ce
+                qu'elle en déduit : plannings, file d'attente, playlist en
+                cours, heures d'allumage et d'extinction, heure de l'appareil et
+                journal des derniers événements. Visible par toute personne
+                devant l'écran : pensez à le désactiver.
+              </p>
+              {debugEnabled === null && (
+                <p className="mt-1.5 text-xs text-amber-700">
+                  État inconnu : l'écran ne répond pas (hors ligne ou
+                  application à mettre à jour).
+                </p>
+              )}
+            </div>
+            <div className="flex flex-shrink-0 items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                {debugEnabled ? "Affiché" : "Masqué"}
+              </span>
+              <Switch
+                checked={!!debugEnabled}
+                onCheckedChange={toggleDebug}
+                aria-label="Mode debug sur l'écran"
+              />
+            </div>
+          </div>
         </CardContent>
       </Card>
 
